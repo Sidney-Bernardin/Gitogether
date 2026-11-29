@@ -35,7 +35,7 @@ export async function getUser(username: string): Promise<Result<UserProfile, Dom
 export async function getUserRepositories(session: Session | undefined, username: string): Promise<Result<UserRepositories, DomainError>> {
   "use cache"
 
-  cacheTag(`user:${username}: repositories`)
+  cacheTag(`user:${username}:repositories`)
   cacheLife("minutes")
 
   const repositoryColumns = {

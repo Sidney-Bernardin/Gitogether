@@ -1,8 +1,14 @@
+import { cacheLife, cacheTag } from "next/cache";
 import { pg } from "../db/db";
 import { Result } from "../errors";
 import { DomainError, RepositoryPage, Session } from "../views";
 
 export async function getRepositoryPage(session: Session | undefined, username: string, reponame: string): Promise<Result<RepositoryPage, DomainError>> {
+  "use cache"
+
+  cacheTag(`user:${username}:repository:${reponame}`)
+  cacheLife("minutes")
+
   const repository = await pg.query.repositories.findFirst({
     columns: {
       id: true,
