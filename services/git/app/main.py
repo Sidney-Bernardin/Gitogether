@@ -10,8 +10,8 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI()
 
+app.include_router(repositories.router)
 app.include_router(git_rpc.router)
-app.include_router(repositories.router, prefix="/api")
 
 
 def parse_stream(stream: str | bytes | None) -> str | None:

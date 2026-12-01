@@ -9,7 +9,7 @@ from starlette.status import HTTP_422_UNPROCESSABLE_CONTENT
 
 from app.dependencies import DepGitAuth, ReponamePathParam, UsernamePathParam
 from app.env import env
-from app.views import GitQueryParams, GitService
+from app.views import GitService, InfoRefsQueryParams
 
 router = APIRouter()
 
@@ -19,7 +19,7 @@ async def repo_info(
     _: DepGitAuth,
     username: UsernamePathParam,
     reponame: ReponamePathParam,
-    query: Annotated[GitQueryParams, Query()],
+    query: Annotated[InfoRefsQueryParams, Query()],
 ):
     if query.service is None:
         return Response("service is empty", status_code=HTTP_422_UNPROCESSABLE_CONTENT)

@@ -1,12 +1,28 @@
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, NonNegativeInt, NonPositiveInt, field_validator
 
 GitService = Literal["git-upload-pack", "git-receive-pack"]
 
 
-class GitQueryParams(BaseModel):
+class InfoRefsQueryParams(BaseModel):
     service: GitService | None = None
+
+
+class CommitsQueryParams(BaseModel):
+    from_: str | None = Field(
+        alias="from",
+        description="Name of commit to start the list from.",
+        default=None,
+    )
+    limit: NonNegativeInt = 50
+
+
+class Commit(BaseModel):
+    id: str
+    author_name: str
+    message: str
+    commit_time: int
 
 
 class RepositoryTreeFile(BaseModel):
@@ -14,11 +30,11 @@ class RepositoryTreeFile(BaseModel):
     name: str
 
 
-class RepositoryBlob(BaseModel):
+class Blob(BaseModel):
     data: bytes
 
 
-class RepositoryFiles(BaseModel):
+class Files(BaseModel):
     tree: RepositoryTreeFile | None = None
-    blob: RepositoryBlob | None = None
+    blob: Blob | None = None
     readme: bytes | None
