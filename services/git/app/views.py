@@ -21,20 +21,23 @@ class CommitsQueryParams(BaseModel):
 class Commit(BaseModel):
     id: str
     author_name: str
-    message: str
+    msg: str
     commit_time: int
 
 
-class RepositoryTreeFile(BaseModel):
+class TreeFile(BaseModel):
     type: Literal["tree", "blob"]
     name: str
+    commit_msg: str
 
 
 class Blob(BaseModel):
     data: bytes
 
 
-class Files(BaseModel):
-    tree: RepositoryTreeFile | None = None
-    blob: Blob | None = None
+class Code(BaseModel):
+    branches: list[str]
+
+    tree: list[TreeFile] | None = None
+    blob: bytes | None = None
     readme: bytes | None
