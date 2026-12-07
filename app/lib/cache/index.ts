@@ -2,11 +2,11 @@ import { createClient } from "redis"
 import { envars } from "../envars"
 import { Session as Session } from "../views"
 
-export const cache = await createClient({ url: envars.REDIS_DSN }).connect()
+export const cache = await createClient({ url: envars.REDIS_MAIN_URL }).connect()
 await cache.ping()
 
 
-const refreshTokenKey = (id: string) => `refresh_token:${id}`
+const refreshTokenKey = (sessionID: string) => `refresh_token:${sessionID}`
 
 const queries = {
   async setRefreshToken(refreshToken: Session): Promise<void> {

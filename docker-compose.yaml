@@ -1,16 +1,25 @@
 services:
 
-  postgres:
-    container_name: postgres
+  database:
+    container_name: database
     image: postgres:18.3
     environment:
       POSTGRES_PASSWORD: password
       POSTGRES_DB: gitogether
     ports:
       - 5432:5432
+    volumes:
+      - ./services/postgres/tmp/postgresql:/var/lib/postgresql
 
-  redis:
-    container_name: redis
+  main_cache:
+    container_name: main-cache
     image: redis:8.10.2
     ports:
       - 6379:6379
+
+  nextjs-cache:
+    container_name: nextjs-cache
+    image: redis:8.10.2
+    ports:
+      - 6380:6379
+    command: redis-server --maxmemory-policy volatile-lfu
