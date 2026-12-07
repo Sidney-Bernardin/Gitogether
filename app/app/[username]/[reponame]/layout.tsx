@@ -75,7 +75,7 @@ async function Buttons(props: { params: LayoutProps<"/[username]/[reponame]">["p
     <ul>
       {buttons.map((btn, i) =>
         <li key={i}>
-          <Link href={`/${params.reponame}/${btn[1]}`}><>{btn[0]}</></Link>
+          <Link href={`${params.reponame}/${btn[1]}`}><>{btn[0]}</></Link>
         </li>
       )}
     </ul>
