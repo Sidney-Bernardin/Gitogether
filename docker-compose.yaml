@@ -23,3 +23,23 @@ services:
     ports:
       - 6380:6379
     command: redis-server --maxmemory-policy volatile-lfu
+
+  grafana:
+    container_name: grafana
+    image: grafana/otel-lgtm:latest
+    ports:
+      - 3001:3000
+      - 4317:4317
+      - 4318:4318
+    volumes:
+      - ./services/grafana/data:/data
+
+  # otel-collector:
+  #   container_name: otel-collector
+  #   image: otel/opentelemetry-collector-contrib:latest
+  #   volumes:
+  #     - ./services/
+  #
+  # trace-store:
+  #   container_name: trace-store
+  #   image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0

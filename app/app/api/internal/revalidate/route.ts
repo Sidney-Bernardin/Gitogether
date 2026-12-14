@@ -10,18 +10,22 @@ const revalidateSchema = z.object({
 })
 
 export async function POST(request: NextRequest) {
+
+  // Get request body as JSON.
   const [json, err] = await tryAsync(request.json())
   if (err)
     return NextResponse.json(err.message, { status: 400 })
 
+  // Parse the JSON as the correct schema.
   const { data, error } = revalidateSchema.safeParse(json)
   if (error)
     return NextResponse.json(z.flattenError(error), { status: 400 })
 
-  if (data.tags)
-    data.tags.forEach((tag) =>
-      revalidateTag(tag, { expire: 0 }))
+  // Revalidate each tag.
+  data.tags?.forEach((tag) =>
+    revalidateTag(tag, { expire: 0 }))
 
+  // Revalidate the path.
   if (data.path)
     revalidatePath(data.path, data.pathType)
 

@@ -1,24 +1,26 @@
 import { createClient } from "redis"
-import { envars } from "../envars"
+import { serverEnv } from "../envars"
 import { Session as Session } from "../views"
 
-export const cache = await createClient({ url: envars.REDIS_MAIN_URL }).connect()
-await cache.ping()
-
+const redis = createClient({ url: serverEnv!.REDIS_MAIN_URL })
+redis.on("error", (err) => {
+  console.error("Redis connection failed:", err)
+})
+await redis.connect()
 
 const refreshTokenKey = (sessionID: string) => `refresh_token:${sessionID}`
 
 const queries = {
   async setRefreshToken(refreshToken: Session): Promise<void> {
     const key = refreshTokenKey(refreshToken.id)
-    await cache.multi()
+    await redis.multi()
       .hSet(key, refreshToken)
-      .expire(key, envars.REFRESH_TOKEN_EXPIRATION_SECONDS)
+      .expire(key, serverEnv!.REFRESH_TOKEN_EXPIRATION_SECONDS)
       .exec()
   },
 
   async getRefreshToken(refreshTokenID: string): Promise<Session> {
-    return await cache.hGetAll(refreshTokenKey(refreshTokenID)) as unknown as Session
+    return await redis.hGetAll(refreshTokenKey(refreshTokenID)) as unknown as Session
   },
 }
 

@@ -9,7 +9,7 @@ class Env(BaseSettings):
     POSTGRES_DSN: PostgresDsn
     REPOSITORIES_PATH: DirectoryPath
 
-    model_config = SettingsConfigDict(env_file=".env", env_prefix="APP_")
+    model_config = SettingsConfigDict(env_file=".env", env_prefix="APP_", extra="allow")
 
 
 env = Env()

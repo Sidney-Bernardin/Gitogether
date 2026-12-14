@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getRepositoryPage } from "@/lib/requests/repositories";
-import { notFound } from "next/navigation";
 import { RepositoryPage } from "@/lib/views";
 import { getRefreshToken } from "@/lib/requests/utils";
 
@@ -17,13 +16,7 @@ export default function RepositoryLayout(props: LayoutProps<"/[username]/[repona
     const params = await props.params
     const session = await getRefreshToken()
 
-    const [repository, err] = await getRepositoryPage(session, params.username, params.reponame)
-    if (err)
-      if (err.type === "repository_not_found")
-        notFound()
-      else throw err
-
-    return repository
+    return getRepositoryPage(session, params.username, params.reponame, "")
   })()
 
   return (

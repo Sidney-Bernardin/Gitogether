@@ -1,7 +1,7 @@
 "use server"
 
 import { DBQueryConfigColumns } from "drizzle-orm";
-import { pg } from "../db/db";
+import { pool } from "../db/db";
 import { repositories } from "../db/schema";
 import { DomainError, Session, UserProfile, UserRepositories } from "../views";
 import { cacheLife, cacheTag } from "next/cache";
@@ -13,7 +13,7 @@ export async function getUser(username: string): Promise<Result<UserProfile, Dom
   cacheTag(`user:${username}`)
   cacheLife("minutes")
 
-  const user = await pg.query.users.findFirst({
+  const user = await pool.query.users.findFirst({
     columns: {
       id: true,
       created_at: true,
@@ -44,7 +44,7 @@ export async function getUserRepositories(session: Session | undefined, username
   } as const satisfies DBQueryConfigColumns<typeof repositories._.columns>
 
   const user = session ?
-    await pg.query.users.findFirst({
+    await pool.query.users.findFirst({
       columns: {},
       where: { username: username },
       with: {
@@ -68,7 +68,7 @@ export async function getUserRepositories(session: Session | undefined, username
         },
       },
     }) :
-    await pg.query.users.findFirst({
+    await pool.query.users.findFirst({
       columns: {},
       where: { username: username },
       with: {
