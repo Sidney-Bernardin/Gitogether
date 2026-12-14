@@ -5,6 +5,7 @@ import { getRefreshToken } from "@/lib/requests/utils";
 import { Suspense } from "react";
 
 export default function RepositoryPage(props: PageProps<"/[username]/[reponame]/code/[commit_id]/[[...path]]">) {
+
   const repository = (async () => {
     const params = await props.params
     const session = await getRefreshToken()
