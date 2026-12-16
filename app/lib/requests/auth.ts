@@ -83,7 +83,7 @@ export async function signout(): Promise<void> {
 async function storeRefreshToken(session: Session): Promise<void> {
   await cache.setRefreshToken(session)
 
-  const refreshToken = signSession(session, serverEnv!.ACCESS_TOKEN_EXPIRATION_SECONDS)
+  const refreshToken = signSession(session, serverEnv!.REFRESH_TOKEN_EXPIRATION_SECONDS)
 
   const cookieStore = await cookies()
   cookieStore.set("refreshToken", refreshToken, {

@@ -14,10 +14,10 @@ export default function RepositoryPage(props: PageProps<"/[username]/[reponame]/
   })()
 
   return (
-    <div className="flex-1 flex">
+    <div className="h-full flex">
       <CodeBar repository={repository} />
 
-      <div>
+      <div className="flex-1 overflow-auto">
         <Suspense fallback={<FilesSkeleton />}>
           <Files params={props.params} repository={repository} />
         </Suspense>
