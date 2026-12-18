@@ -1,18 +1,16 @@
 import { getUser, getUserRepositories } from "@/lib/requests/users"
 import { getRefreshToken } from "@/lib/requests/utils"
-import { RepositoryListItem } from "@/lib/views"
-import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ComponentProps, ReactNode, Suspense } from "react"
+import { Suspense } from "react"
 
 export default function UserPage(props: PageProps<"/[username]">) {
   return (
     <div>
-      <Suspense fallback={<HeaderSkeleton />}>
+      <Suspense fallback={<p>header...</p>}>
         <Header params={props.params} />
       </Suspense>
       <hr />
-      <Suspense fallback={<RepositoryListSkeleton />}>
+      <Suspense fallback={<p>repos...</p>}>
         <RepositoryList params={props.params} />
       </Suspense>
     </div>
@@ -38,15 +36,6 @@ async function Header(props: { params: Promise<{ username: string }> }) {
   )
 }
 
-function HeaderSkeleton() {
-  return (
-    <div className="flex flex-col gap-1 *:bg-pink-900 *:h-lh">
-      <div />
-      <div />
-    </div>
-  )
-}
-
 async function RepositoryList(props: { params: Promise<{ username: string }> }) {
   const params = await props.params
   const refreshToken = await getRefreshToken()
@@ -60,8 +49,8 @@ async function RepositoryList(props: { params: Promise<{ username: string }> }) 
   return (
     <ul>
       owned:
-      {user.owned_repositories.map((repo, i) =>
-        <RepositoryListItem key={i} ownerUsername={params.username} repository={repo} />)}
+      {user.owned_repositories.map((repo, idx) =>
+        <li key={idx}>{repo.reponame}</li>)}
 
       <hr />
 
@@ -69,24 +58,5 @@ async function RepositoryList(props: { params: Promise<{ username: string }> }) 
       {user.shared_repositories.map((repo, idx) =>
         <li key={idx}>{repo.reponame}</li>)}
     </ul>
-  )
-}
-
-function RepositoryListSkeleton() {
-  return (
-    <div className="flex flex-col gap-1 *:bg-pink-900 *:h-lh">
-      <div />
-      <div />
-      <div />
-      <div />
-    </div>
-  )
-}
-
-function RepositoryListItem(props: { ownerUsername: string, repository: RepositoryListItem } & ComponentProps<"li">) {
-  return (
-    <li {...props}>
-      <Link href={`${props.ownerUsername}/${props.repository.reponame}`}>{props.repository.reponame}</Link>
-    </li>
   )
 }

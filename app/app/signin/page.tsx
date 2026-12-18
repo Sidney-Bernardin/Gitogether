@@ -1,5 +1,4 @@
 import SigninForm from "@/components/SigninForm"
-import { FormSkeleton } from "@/components/SignupForm"
 import Link from "next/link"
 import { Suspense } from "react"
 
@@ -12,7 +11,7 @@ export default async function Signin() {
         signup
       </Link>
 
-      <Suspense fallback={<FormSkeleton />}>
+      <Suspense fallback={<p>signin-form...</p>}>
         <SigninForm />
       </Suspense>
     </div>
