@@ -9,7 +9,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { useActionState } from "react"
 
 export default function SigninFormComponent() {
-  const { setAccessToken } = useAuth()
+  const { storeAccessToken } = useAuth()
 
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -19,7 +19,7 @@ export default function SigninFormComponent() {
     if (err)
       return err
 
-    setAccessToken(newAccessToken)
+    storeAccessToken(newAccessToken)
     router.push(searchParams.get("from") || "/")
   }, undefined)
 

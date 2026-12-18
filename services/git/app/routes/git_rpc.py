@@ -21,6 +21,7 @@ async def repo_info(
     reponame: ReponamePathParam,
     query: Annotated[InfoRefsQueryParams, Query()],
 ):
+    print("======", env.REPOSITORIES_PATH, username, reponame)
     if query.service is None:
         return Response("service is empty", status_code=HTTP_422_UNPROCESSABLE_CONTENT)
 
@@ -33,6 +34,7 @@ async def repo_info(
             stderr=asyncio.subprocess.PIPE,
         )
     except FileNotFoundError:
+        print("aaaaaaaaaaaaaaaaaaaa")
         return Response(status_code=status.HTTP_404_NOT_FOUND)
 
     stdout, stderr = await proc.communicate()
