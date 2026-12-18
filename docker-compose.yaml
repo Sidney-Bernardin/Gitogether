@@ -1,10 +1,8 @@
 services:
 
   postgres:
-    container_name: postgres
     image: postgres:18.3
     environment:
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: gitogether
+      POSTGRES_PASSWORD: postgres
     ports:
-      - 5432:5432
+      - 5433:5432
