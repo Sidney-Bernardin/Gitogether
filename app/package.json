@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev:example": "dotenv -e .env.example -- next dev",
+    "dev:example": "dotenv run -f .env.example -- next dev",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
