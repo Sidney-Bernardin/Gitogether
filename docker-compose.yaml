@@ -17,7 +17,7 @@ services:
 
       APP_REPOSITORIES_PATH: /var/lib/gitogether/repositories
     volumes:
-      - /var/lib/gitogether/repositories:/var/lib/gitogether/repositories
+      - /var/lib/gitogether:/var/lib/gitogether
     depends_on:
       - database
 
