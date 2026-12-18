@@ -10,8 +10,7 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   cacheHandlers: {
     default: require.resolve("./cache-handler.mjs")
-  },
-  serverExternalPackages: ["pino", "pino-opentelemetry-transport"]
+  }
 };
 
 export default nextConfig;
