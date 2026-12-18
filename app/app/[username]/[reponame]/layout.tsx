@@ -3,7 +3,6 @@ import Link from "next/link";
 import { getRepositoryPage } from "@/lib/requests/repositories";
 import { RepositoryPage } from "@/lib/views";
 import { getRefreshToken } from "@/lib/requests/utils";
-import { Sidebar, SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
 
 const buttons = [
   ["code", "/code"],
@@ -21,12 +20,22 @@ export default function RepositoryLayout(props: LayoutProps<"/[username]/[repona
   })()
 
   return (
-    <div className="flex h-full">
-      <Sidebar className="top-(--header-height) h-[calc-(100vh-var(--header-height))]">
-      </Sidebar>
-      <SidebarInset>
-        {props.children}
-      </SidebarInset>
+    <div className="flex flex-1">
+      <div {...props} className="bg-bg-a min-w-8">
+        <Suspense fallback={<HeaderSkeleton />}>
+          <Header repository={repository} />
+        </Suspense>
+
+        <hr />
+
+        <ul className="flex flex-col">
+          <Suspense fallback={<ButtonsSkeleton />}>
+            <Buttons params={props.params} />
+          </Suspense>
+        </ul>
+      </div>
+
+      {props.children}
     </div>
   )
 }

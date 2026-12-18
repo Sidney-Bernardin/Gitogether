@@ -1,13 +1,8 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Inter } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import NavBar from "@/components/NavBar";
-import { cn } from "@/lib/utils";
-import { ThemeProvider } from "next-themes"
-import { SidebarProvider } from "@/components/ui/sidebar";
-
-const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -26,22 +21,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html suppressHydrationWarning lang="en" className={cn(geistSans.variable, geistMono.variable, "font-sans", inter.variable)}>
-      <body className="h-screen [--header-height:calc(1lh+(--spacing(4)*2))]!">
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
+      <body>
         <AuthProvider>
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="system"
-            enableSystem
-            disableTransitionOnChange
-          >
-            <SidebarProvider className="flex-col h-full">
-              <NavBar />
-              <div className="min-h-0 flex-1">
-                {children}
-              </div>
-            </SidebarProvider>
-          </ThemeProvider>
+          <NavBar />
+          {children}
         </AuthProvider>
       </body>
     </html>

@@ -11,18 +11,7 @@ const nextConfig: NextConfig = {
   cacheHandlers: {
     default: require.resolve("./cache-handler.mjs")
   },
-  serverExternalPackages: ["pino", "pino-opentelemetry-transport"],
-  async rewrites() {
-    if (process.env.NODE_ENV !== "development")
-      return []
-
-    return [
-      {
-        source: "/api/git-proxy/:path*",
-        destination: "http://localhost:8000/:path*"
-      }
-    ]
-  }
+  serverExternalPackages: ["pino", "pino-opentelemetry-transport"]
 };
 
 export default nextConfig;

@@ -4,21 +4,16 @@ import CodeBarCommits from "./CodeBarCommits"
 
 export default function CodeBar(props: { repository: Promise<RepositoryPage> }) {
   return (
-    <div className="
-      bg-bg-b flex flex-col
-      *:min-h-0 *:flex *:flex-col
-    ">
-      <div className="flex-1">
+    <div className="bg-bg-b">
+      <div>
         <h2>Branches</h2>
-        <hr />
         <Suspense fallback={<BranchesSkeleton />}>
           <Branches repository={props.repository} />
         </Suspense>
       </div>
 
-      <div className="flex-2">
+      <div>
         <h2>Commits</h2>
-        <hr />
         <Suspense fallback={<CodeBarCommitsSkeleton />}>
           <CodeBarCommits repository={props.repository} />
         </Suspense>
@@ -31,23 +26,7 @@ async function Branches(props: { repository: Promise<RepositoryPage> }) {
   const repository = await props.repository
 
   return (
-    <ul className="flex-1 min-h-0 overflow-auto">
-      <li>sjafl</li>
-      <li>sjafl</li>
-      <li>sjafl</li>
-      <li>sjafl</li>
-      <li>sjafl</li>
-      <li>sjafl</li>
-      <li>sjafl</li>
-      <li>sjafl</li>
-      <li>sjafl</li>
-      <li>sjafl</li>
-      <li>sjafl</li>
-      <li>sjafl</li>
-      <li>sjafl</li>
-      <li>sjafl</li>
-      <li>sjafl</li>
-      <li>sjafl</li>
+    <ul>
       {repository.branches.map((b, i) =>
         <li key={i}>{b}</li>
       )}

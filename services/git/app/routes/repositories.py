@@ -106,6 +106,9 @@ async def repository_commits(
         for i, c in enumerate(
             repository.walk(commit.id, pygit2.enums.SortMode.TOPOLOGICAL)
         ):
+            if i == query.limit:
+                break
+
             commits.append(
                 Commit(
                     id=str(c.id),
@@ -115,10 +118,7 @@ async def repository_commits(
                 )
             )
 
-            if i == query.limit:
-                break
-
-        return commits[1:]
+        return commits
 
     except pygit2.NotFoundError:
         return Response(status_code=status.HTTP_404_NOT_FOUND)
