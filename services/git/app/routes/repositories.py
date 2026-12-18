@@ -10,6 +10,7 @@ from app.dependencies import (
     ReponamePathParam,
     UsernamePathParam,
 )
+from app.env import env
 from app.views import Code, Commit, CommitsQueryParams, TreeFile
 
 router = APIRouter()

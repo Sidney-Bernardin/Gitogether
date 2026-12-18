@@ -8,9 +8,6 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
-  cacheHandlers: {
-    default: require.resolve("./cache-handler.mjs")
-  }
 };
 
 export default nextConfig;
