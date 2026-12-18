@@ -1,26 +1,5 @@
 services:
 
-  git:
-    container_name: git
-    build:
-      context: ./services/git
-    ports:
-      - 8000:8000
-    environment:
-      FASTAPI_OTEL_AUTO_CONFIGURE: true
-      OTEL_SERVICE_NAME: git-microservice
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://grafana:4318
-
-      APP_JWT_SECRET: secret
-
-      APP_POSTGRES_DSN: postgresql://postgres:password@database:5432/gitogether
-
-      APP_REPOSITORIES_PATH: /var/lib/gitogether/repositories
-    volumes:
-      - /var/lib/gitogether:/var/lib/gitogether
-    depends_on:
-      - database
-
   database:
     container_name: database
     image: postgres:18.3
@@ -54,3 +33,13 @@ services:
       - 4318:4318
     volumes:
       - ./services/grafana/data:/data
+
+  # otel-collector:
+  #   container_name: otel-collector
+  #   image: otel/opentelemetry-collector-contrib:latest
+  #   volumes:
+  #     - ./services/
+  #
+  # trace-store:
+  #   container_name: trace-store
+  #   image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0

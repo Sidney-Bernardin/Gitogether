@@ -2,27 +2,9 @@
 
 import { useAuth } from "@/context/AuthContext"
 import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname } from "next/navigation"
 import { ComponentProps, useCallback, useTransition } from "react"
 import * as auth from "@/lib/requests/auth"
-import { Button } from "./ui/button"
-import { ClipboardPenIcon, LogOutIcon, MenuIcon, SettingsIcon, UserIcon } from "lucide-react"
-import { useSidebar } from "./ui/sidebar"
-import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet"
-
-export function SidebarButton() {
-  const { toggleSidebar } = useSidebar()
-
-  return (
-    <Button
-      variant="outline"
-      className="w-(--header-height) h-(--header-height) rounded-none border-0 border-r"
-      onClick={toggleSidebar}
-    >
-      <MenuIcon />
-    </Button>
-  )
-}
 
 export function LinksSkeletons() {
   return <ul className="flex gap-5 list-none">
@@ -31,46 +13,7 @@ export function LinksSkeletons() {
   </ul>
 }
 
-export function RightBar(props: ComponentProps<"ul">) {
-  const { loggedIn, storeAccessToken } = useAuth()
-  const router = useRouter()
-
-  const [signoutPending, startSignout] = useTransition()
-  const signout = (): void => {
-    startSignout(async () => {
-      await auth.signout()
-      storeAccessToken(undefined)
-      router.push("/")
-    })
-  }
-
-  return (
-    <Sheet>
-      <SheetTrigger
-        render={
-          <Button variant="outline" className="h-(--header-height) text-lg font-bold rounded-none border-0 border-l capitalize">
-            <SettingsIcon />
-          </Button>
-        }
-      />
-      <SheetContent side="right">
-        <SheetHeader>
-          <SheetTitle>foo</SheetTitle>
-        </SheetHeader>
-        <SheetFooter>
-          {
-            loggedIn && <Button variant="destructive" onClick={signout} disabled={signoutPending}>
-              <LogOutIcon />
-              Signout
-            </Button>
-          }
-        </SheetFooter>
-      </SheetContent>
-    </Sheet>
-  )
-}
-
-export function LoginButton() {
+export function Links(props: ComponentProps<"ul">) {
   const { loggedIn } = useAuth()
   const pathname = usePathname()
 
@@ -80,14 +23,32 @@ export function LoginButton() {
     return hrefURL.pathname + hrefURL.search + hrefURL.hash
   }, [pathname])
 
-  if (loggedIn) return <></>
+  return <ul {...props} className="flex list-none">
+    {
+      !loggedIn &&
+      <li>
+        <Link href={fromURL("/signup")}>login</Link>
+      </li>
+    }
+  </ul>
+}
 
-  return (
-    <Link href={fromURL("/signup")}>
-      <Button className="text-lg font-bold capitalize">
-        <ClipboardPenIcon />
-        login
-      </Button>
-    </Link>
-  )
+export function SignoutButton() {
+  const { loggedIn, setAccessToken } = useAuth()
+
+  const [signoutPending, startSignout] = useTransition()
+  const signout = (): void => {
+    startSignout(async () => {
+      await auth.signout()
+      setAccessToken(undefined)
+    })
+  }
+
+  return <div>
+    {
+      loggedIn && <button onClick={signout} disabled={signoutPending}>
+        logout
+      </button>
+    }
+  </div>
 }

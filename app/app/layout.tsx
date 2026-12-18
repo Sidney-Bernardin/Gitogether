@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html suppressHydrationWarning lang="en" className={cn(geistSans.variable, geistMono.variable, "font-sans", inter.variable)}>
-      <body className="h-screen [--header-height:calc(1rem+(--spacing(4)*2))]!">
+      <body className="h-screen [--header-height:calc(1lh+(--spacing(4)*2))]!">
         <AuthProvider>
           <ThemeProvider
             attribute="class"

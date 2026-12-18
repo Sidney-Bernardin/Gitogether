@@ -1,49 +1,40 @@
 "use client"
 
-import { createContext, ReactNode, use, useCallback, useEffect, useState } from "react"
+import { createContext, Dispatch, ReactNode, SetStateAction, use, useCallback, useEffect, useState } from "react"
 import * as JWT from "jsonwebtoken"
 import { refresh } from "@/lib/requests/auth"
-import { Session } from "@/lib/views"
 
 interface AuthContextType {
   loggedIn: boolean
-  storeAccessToken: (accessToken: string | undefined) => void
+  setAccessToken: Dispatch<SetStateAction<string | undefined>>
   authRequest: <T>(doReq: (accessToken: string | undefined) => T) => Promise<T>
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export function AuthProvider(props: { children: ReactNode }) {
-  const [accessToken, setAccessToken] = useState<undefined | {
-    str: string,
-    payload: Session & JWT.JwtPayload,
-  }>(undefined)
-
+  const [accessToken, setAccessToken] = useState<string | undefined>(undefined)
   const loggedIn = accessToken !== undefined
 
-  const storeAccessToken = useCallback((newAccessToken: string | undefined) => {
-    setAccessToken(!newAccessToken ? undefined : {
-      str: newAccessToken,
-      payload: JWT.decode(newAccessToken, { json: true })! as Session,
-    })
-  }, [])
-
   const authRequest = useCallback(async <T,>(doReq: (accessToken: string | undefined) => T) => {
-    if (accessToken && accessToken.payload.exp && accessToken.payload.exp * 1000 > Date.now())
-      return doReq(accessToken.str)
+    if (accessToken) {
+      const exp = JWT.decode(accessToken, { json: true })?.exp
+      if (exp && exp * 1000 > Date.now())  // Multiply by 1000 to convert the JWT's seconds into miliseconds.
+        return doReq(accessToken)
+    }
 
     const newAccessToken = await refresh()
-    storeAccessToken(newAccessToken)
+    setAccessToken(newAccessToken)
     return doReq(newAccessToken)
-  }, [accessToken, storeAccessToken])
+  }, [accessToken])
 
   useEffect(() => {
-    refresh().then((newAccessToken) => storeAccessToken(newAccessToken))
+    refresh().then((newAccessToken) => setAccessToken(newAccessToken))
     return () => { }
-  }, [storeAccessToken])
+  }, [])
 
   return (
-    <AuthContext value={{ authRequest, loggedIn, storeAccessToken }}>
+    <AuthContext value={{ authRequest, loggedIn, setAccessToken }}>
       {props.children}
     </AuthContext>
   )
