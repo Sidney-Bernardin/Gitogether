@@ -5,20 +5,21 @@ import * as z from "zod"
 import * as JWT from "jsonwebtoken"
 import cache from "../cache"
 import { envars } from "../envars"
-import { Session, FormError, createSession } from "../views"
+import { AccessToken, createAccessToken, FormError } from "../views"
 import { SigninForm, signinFormSchema, SignupForm, signupFormSchema } from "../commands"
 import { Result } from "../errors"
 import db, { pg } from "../db/db"
 import bcrypt from "bcryptjs"
-import { getRefreshToken } from "./utils"
 
 export async function refresh(): Promise<string | undefined> {
-  const refreshToken = await getRefreshToken()
+  const cookieStore = await cookies()
+
+  const refreshToken = cookieStore.get("refreshToken")
   if (!refreshToken)
     return undefined
 
-  const session = await cache.getRefreshToken(refreshToken.id)
-  return signSession(session, envars.ACCESS_TOKEN_EXPIRATION_SECONDS)
+  const accessToken = await cache.getSession(refreshToken.value)
+  return signAccessToken(accessToken)
 }
 
 export async function signup(formData: FormData): Promise<Result<string, FormError<SignupForm>>> {
@@ -28,7 +29,7 @@ export async function signup(formData: FormData): Promise<Result<string, FormErr
   if (form.error)
     return [undefined, z.flattenError(form.error)]
 
-  const [session, err]: Result<Session, FormError<SignupForm>> = await pg.transaction(async (tx) => {
+  const [accessToken, err]: Result<AccessToken, FormError<SignupForm>> = await pg.transaction(async (tx) => {
 
     // Check if username is taken.
     if (await db.usernameTaken(tx, form.data.username))
@@ -49,10 +50,8 @@ export async function signup(formData: FormData): Promise<Result<string, FormErr
   if (err)
     return [undefined, err]
 
-  await storeRefreshToken(session)
-  const accessToken = signSession(session, envars.ACCESS_TOKEN_EXPIRATION_SECONDS)
-
-  return [accessToken, undefined]
+  await createSession(accessToken)
+  return [signAccessToken(accessToken), undefined]
 }
 
 export async function signin(formData: FormData): Promise<Result<string, FormError<SigninForm>>> {
@@ -68,17 +67,15 @@ export async function signin(formData: FormData): Promise<Result<string, FormErr
       fieldErrors: { password: ["That user doesn't exist."] }
     }]
 
-  const session = createSession(user)
-  await storeRefreshToken(session)
-  const accessToken = signSession(session, envars.ACCESS_TOKEN_EXPIRATION_SECONDS)
-
-  return [accessToken, undefined]
+  const accessToken = createAccessToken(user)
+  await createSession(accessToken)
+  return [signAccessToken(accessToken), undefined]
 }
 
-async function storeRefreshToken(session: Session) {
-  await cache.setRefreshToken(session)
+async function createSession(accessToken: AccessToken) {
+  const refreshToken = crypto.randomUUID()
 
-  const refreshToken = signSession(session, envars.ACCESS_TOKEN_EXPIRATION_SECONDS)
+  await cache.setSession(refreshToken, accessToken)
 
   const cookieStore = await cookies()
   cookieStore.set("refreshToken", refreshToken, {
@@ -90,6 +87,8 @@ async function storeRefreshToken(session: Session) {
   })
 }
 
-function signSession(session: Session, expiresIn: number): string {
-  return JWT.sign(session, envars.JWT_SECRET, { expiresIn })
+function signAccessToken(accessToken: AccessToken): string {
+  return JWT.sign(accessToken, envars.JWT_SECRET, {
+    expiresIn: envars.ACCESS_TOKEN_EXPIRATION_SECONDS,
+  })
 }

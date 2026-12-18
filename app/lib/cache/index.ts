@@ -1,24 +1,24 @@
 import { createClient } from "redis"
 import { envars } from "../envars"
-import { Session as Session } from "../views"
+import { AccessToken } from "../views"
 
 export const cache = await createClient({ url: envars.REDIS_DSN }).connect()
 await cache.ping()
 
 
-const refreshTokenKey = (id: string) => `refresh_token:${id}`
+const sessionKey = (refreshToken: string) => `session:${refreshToken}`
 
 const queries = {
-  async setRefreshToken(refreshToken: Session): Promise<void> {
-    const key = refreshTokenKey(refreshToken.id)
+  async setSession(refreshToken: string, accessToken: AccessToken): Promise<void> {
+    const key = sessionKey(refreshToken)
     await cache.multi()
-      .hSet(key, refreshToken)
+      .hSet(key, accessToken)
       .expire(key, envars.REFRESH_TOKEN_EXPIRATION_SECONDS)
       .exec()
   },
 
-  async getRefreshToken(refreshTokenID: string): Promise<Session> {
-    return await cache.hGetAll(refreshTokenKey(refreshTokenID)) as unknown as Session
+  async getSession(refreshToken: string): Promise<AccessToken> {
+    return await cache.hGetAll(sessionKey(refreshToken)) as unknown as AccessToken
   },
 }
 
