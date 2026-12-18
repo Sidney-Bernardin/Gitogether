@@ -1,6 +1,5 @@
 import { getUser, getUserRepositories } from "@/lib/requests/users"
 import { getRefreshToken } from "@/lib/requests/utils"
-import { notFound } from "next/navigation"
 import { Suspense } from "react"
 
 export default function UserPage(props: PageProps<"/[username]">) {
@@ -19,14 +18,7 @@ export default function UserPage(props: PageProps<"/[username]">) {
 
 async function Header(props: { params: Promise<{ username: string }> }) {
   const params = await props.params
-
-  const [user, err] = await getUser(params.username)
-  if (err) {
-    console.log(`==================${err.type === "user_not_found"} ${err.type}`)
-    if (err.type === "user_not_found")
-      notFound()
-    else throw err
-  }
+  const user = await getUser(params.username)
 
   return (
     <div>
@@ -40,22 +32,21 @@ async function RepositoryList(props: { params: Promise<{ username: string }> }) 
   const params = await props.params
   const refreshToken = await getRefreshToken()
 
-  const [user, err] = await getUserRepositories(refreshToken, params.username)
-  if (err)
-    if (err.type === "user_not_found")
-      notFound()
-    else throw err
+  const {
+    owned_repositories,
+    shared_repositories,
+  } = await getUserRepositories(refreshToken, params.username)
 
   return (
     <ul>
       owned:
-      {user.owned_repositories.map((repo, idx) =>
+      {owned_repositories.map((repo, idx) =>
         <li key={idx}>{repo.reponame}</li>)}
 
       <hr />
 
       shared:
-      {user.shared_repositories.map((repo, idx) =>
+      {shared_repositories.map((repo, idx) =>
         <li key={idx}>{repo.reponame}</li>)}
     </ul>
   )
