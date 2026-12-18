@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev:example": "dotenv run -f .env.example -- next dev",
+    "example:migrate": "dotenv run -f .env.example -- drizzle-kit migrate",
+    "example:dev": "dotenv run -f .env.example -- next dev",
+
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
