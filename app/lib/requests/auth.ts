@@ -4,11 +4,11 @@ import { cookies } from "next/headers"
 import * as z from "zod"
 import * as JWT from "jsonwebtoken"
 import cache from "../cache"
-import { serverEnv } from "../envars"
+import { envars } from "../envars"
 import { Session, FormError, createSession } from "../views"
 import { SigninForm, signinFormSchema, SignupForm, signupFormSchema } from "../commands"
 import { Result } from "../errors"
-import db, { pool } from "../db/db"
+import db, { pg } from "../db/db"
 import bcrypt from "bcryptjs"
 import { getRefreshToken } from "./utils"
 
@@ -18,7 +18,7 @@ export async function refresh(): Promise<string | undefined> {
     return undefined
 
   const session = await cache.getRefreshToken(refreshToken.id)
-  return signSession(session, serverEnv!.ACCESS_TOKEN_EXPIRATION_SECONDS)
+  return signSession(session, envars.ACCESS_TOKEN_EXPIRATION_SECONDS)
 }
 
 export async function signup(formData: FormData): Promise<Result<string, FormError<SignupForm>>> {
@@ -28,7 +28,7 @@ export async function signup(formData: FormData): Promise<Result<string, FormErr
   if (form.error)
     return [undefined, z.flattenError(form.error)]
 
-  const [session, err]: Result<Session, FormError<SignupForm>> = await pool.transaction(async (tx) => {
+  const [session, err]: Result<Session, FormError<SignupForm>> = await pg.transaction(async (tx) => {
 
     // Check if username is taken.
     if (await db.usernameTaken(tx, form.data.username))
@@ -50,7 +50,7 @@ export async function signup(formData: FormData): Promise<Result<string, FormErr
     return [undefined, err]
 
   await storeRefreshToken(session)
-  const accessToken = signSession(session, serverEnv!.ACCESS_TOKEN_EXPIRATION_SECONDS)
+  const accessToken = signSession(session, envars.ACCESS_TOKEN_EXPIRATION_SECONDS)
 
   return [accessToken, undefined]
 }
@@ -61,7 +61,7 @@ export async function signin(formData: FormData): Promise<Result<string, FormErr
   if (form.error)
     return [undefined, z.flattenError(form.error)]
 
-  const user = await db.getUserByUsername(pool, form.data.username)
+  const user = await db.getUserByUsername(pg, form.data.username)
 
   if (!user || !(await bcrypt.compare(form.data.password, user.password_hash.toString())))
     return [undefined, {
@@ -70,7 +70,7 @@ export async function signin(formData: FormData): Promise<Result<string, FormErr
 
   const session = createSession(user)
   await storeRefreshToken(session)
-  const accessToken = signSession(session, serverEnv!.ACCESS_TOKEN_EXPIRATION_SECONDS)
+  const accessToken = signSession(session, envars.ACCESS_TOKEN_EXPIRATION_SECONDS)
 
   return [accessToken, undefined]
 }
@@ -83,7 +83,7 @@ export async function signout(): Promise<void> {
 async function storeRefreshToken(session: Session): Promise<void> {
   await cache.setRefreshToken(session)
 
-  const refreshToken = signSession(session, serverEnv!.ACCESS_TOKEN_EXPIRATION_SECONDS)
+  const refreshToken = signSession(session, envars.ACCESS_TOKEN_EXPIRATION_SECONDS)
 
   const cookieStore = await cookies()
   cookieStore.set("refreshToken", refreshToken, {
@@ -91,10 +91,10 @@ async function storeRefreshToken(session: Session): Promise<void> {
     secure: true,
     sameSite: "strict",
     path: "/",
-    maxAge: serverEnv!.REFRESH_TOKEN_EXPIRATION_SECONDS,
+    maxAge: envars.REFRESH_TOKEN_EXPIRATION_SECONDS,
   })
 }
 
 function signSession(session: Session, expiresIn: number): string {
-  return JWT.sign(session, serverEnv!.JWT_SECRET, { expiresIn })
+  return JWT.sign(session, envars.JWT_SECRET, { expiresIn })
 }

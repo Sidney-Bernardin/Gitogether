@@ -1,11 +1,7 @@
 import { z } from "zod"
 
-export const isServer = typeof window === "undefined"
-
-const serverSchema = z.object({
+const envarsSchema = z.object({
   JWT_SECRET: z.string(),
-
-  GIT_SERVICE_URL_PRIVATE: z.url(),
 
   POSTGRES_URL: z.url(),
   REDIS_MAIN_URL: z.url(),
@@ -15,16 +11,8 @@ const serverSchema = z.object({
   ACCESS_TOKEN_EXPIRATION_SECONDS: z.coerce.number(),
 })
 
-const clientSchema = z.object({
-  NEXT_PUBLIC_GIT_SERVICE_URL_PUBLIC: z.url(),
-})
+const envars_ = envarsSchema.safeParse(process.env)
+if (!envars_.success)
+  throw Error(envars_.error.message)
 
-export const serverEnv = isServer
-  ? serverSchema.parse(process.env)
-  : undefined
-
-export const clientEnv = isServer
-  ? undefined
-  : clientSchema.parse({
-    NEXT_PUBLIC_GIT_SERVICE_URL_PUBLIC: process.env.NEXT_PUBLIC_GIT_SERVICE_URL_PUBLIC
-  })
+export const envars = envars_.data

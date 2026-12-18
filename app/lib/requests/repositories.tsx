@@ -1,38 +1,54 @@
 import { cacheLife, cacheTag } from "next/cache";
-import queries, { pool } from "../db/db";
-import { RepositoryPage, Session } from "../views";
-import { handleServerError, repositoryCodeUsernameReponameCodeCommitNamePathGet, repositoryCommitsUsernameReponameCommitsGet } from "../git"
-import { notFound } from "next/navigation";
-import { cache } from "react";
+import { pg } from "../db/db";
+import { Result } from "../errors";
+import { DomainError, RepositoryPage, Session } from "../views";
 
-export const getRepositoryPage = cache(async (
-  session: Session | undefined,
-  username: string,
-  reponame: string,
-  commit: string,
-): Promise<RepositoryPage> => {
+export async function getRepositoryPage(session: Session | undefined, username: string, reponame: string): Promise<Result<RepositoryPage, DomainError>> {
   "use cache"
+
   cacheTag(`user:${username}:repository:${reponame}`)
   cacheLife("minutes")
 
-  const repositoryPromise = queries.getRepositoryPage(pool, session, username, reponame)
-
-  const gitRepositoryPromise = repositoryCodeUsernameReponameCodeCommitNamePathGet({
-    path: { username, reponame, commit_name: commit, path: "" },
+  const repository = await pg.query.repositories.findFirst({
+    columns: {
+      id: true,
+      reponame: true,
+      description: true,
+      stars: true,
+      tags: true,
+    },
+    with: {
+      owner: {
+        columns: {
+          id: true,
+          username: true,
+        },
+      }
+    },
+    where: !session
+      ? {
+        reponame: reponame,
+        owner: {
+          username: username,
+        },
+        private: false,
+      } : {
+        reponame: reponame,
+        owner: {
+          username: username,
+        },
+        OR: [
+          { owner_id: session.userId },
+          { contributors: { id: session.userId } }
+        ]
+      }
   })
 
-  const gitCommitsPromise = repositoryCommitsUsernameReponameCommitsGet({
-    path: { username, reponame },
-    query: { limit: 2 },
-  })
+  if (!repository)
+    return [undefined, {
+      type: "repository_not_found",
+      msg: "A repository with that name doesn't exist.",
+    }]
 
-
-  const [repository, gitRepository, gitCommits] = await Promise.all([repositoryPromise, gitRepositoryPromise, gitCommitsPromise])
-  handleServerError(gitRepository)
-  handleServerError(gitCommits)
-
-  if (!repository || gitRepository.response!.status === 404 || gitCommits.response!.status === 404)
-    notFound()
-
-  return { ...repository, ...gitRepository.data!, commits: gitCommits.data! }
-})
+  return [repository, undefined]
+}

@@ -1,31 +1,14 @@
 /** @import {CacheEntry, CacheHandler} from "next/cache" */
 /** @import {SetOptions} from "redis" */
 
-import { PHASE_PRODUCTION_BUILD } from "next/constants.js";
-import { inspect } from "node:util";
 import { createClient } from "redis";
 
 const REDIS_ENTRY_PREFIX = "entry";
 const REDIS_TAG_PREFIX = "tag";
 const REDIS_TAG_INVALIDATION_TTL = 60 * 60 * 24 * 30;
 
-let redis = createClient({
-  url: process.env.REDIS_NEXTJS_URL,
-  socket: {
-    reconnectStrategy:
-      process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD ? false : undefined,
-  },
-});
-
-redis.on("error", (err) => {
-  console.error("Redis connection failed:", inspect(err));
-});
-
-try {
-  await redis.connect();
-} catch (err) {
-  throw new Error(inspect(err));
-}
+const redis = createClient({ url: process.env.REDIS_NEXTJS_URL });
+redis.connect();
 
 const tagInvalidations = new Map();
 
@@ -46,79 +29,69 @@ let lastRefreshDate = 0;
 const cacheHandler = {
   async set(key, cacheEntryPromise) {
     console.debug(`cache: set ${key}`);
+    const entry = await cacheEntryPromise;
 
-    try {
-      const entry = await cacheEntryPromise;
-
-      // Read the entry's value.
-      const reader = entry.value.getReader();
-      /** @type {Uint8Array[]} */
-      const chunks = []; //
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        chunks.push(value);
-      }
-
-      /** @type {RedisEntry} */
-      const redisEntry = {
-        value: Buffer.concat(chunks).toString("base64"),
-        tags: entry.tags,
-        stale: entry.stale,
-        timestamp: entry.timestamp,
-        expire: entry.expire,
-        revalidate: entry.revalidate,
-      };
-
-      /** @type {SetOptions} */
-      const redisOpts = {
-        expiration: Number.isFinite(entry.expire)
-          ? { type: "EX", value: Math.max(1, Math.ceil(entry.expire)) }
-          : undefined,
-      };
-
-      await redis.set(
-        `${REDIS_ENTRY_PREFIX}: ${key}`,
-        JSON.stringify(redisEntry),
-        redisOpts,
-      );
-    } catch (err) {
-      console.error("cache set failed:", new Error(inspect(err)));
+    // Read the entry's value.
+    const reader = entry.value.getReader();
+    /** @type {Uint8Array[]} */
+    const chunks = []; //
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      chunks.push(value);
     }
+
+    /** @type {RedisEntry} */
+    const redisEntry = {
+      value: Buffer.concat(chunks).toString("base64"),
+      tags: entry.tags,
+      stale: entry.stale,
+      timestamp: entry.timestamp,
+      expire: entry.expire,
+      revalidate: entry.revalidate,
+    };
+
+    /** @type {SetOptions} */
+    const redisOpts = {
+      expiration: Number.isFinite(entry.expire)
+        ? { type: "EX", value: Math.max(1, Math.ceil(entry.expire)) }
+        : undefined,
+    };
+
+    await redis.set(
+      `${REDIS_ENTRY_PREFIX}:${key}`,
+      JSON.stringify(redisEntry),
+      redisOpts,
+    );
   },
 
   async get(key, softTags) {
     console.debug(`cache: get ${key}`);
 
-    try {
-      const entryStr = await redis.get(`${REDIS_ENTRY_PREFIX}: ${key}`);
-      if (!entryStr) return undefined;
+    const entryStr = await redis.get(`${REDIS_ENTRY_PREFIX}:${key}`);
+    if (!entryStr) return undefined;
 
-      /** @type {RedisEntry} */
-      const entry = JSON.parse(entryStr);
+    /** @type {RedisEntry} */
+    const entry = JSON.parse(entryStr);
 
-      // The entry is invalidated whenever one of it's tags are invalidated
-      // after the entry was created.
-      for (const tag of [...entry.tags, ...softTags]) {
-        const invalidationDate = tagInvalidations.get(tag);
-        if (invalidationDate > entry.timestamp) {
-          return undefined;
-        }
+    // The entry is invalidated whenever one of it's tags are invalidated
+    // after the entry was created.
+    for (const tag of [...entry.tags, ...softTags]) {
+      const invalidationDate = tagInvalidations.get(tag);
+      if (invalidationDate > entry.timestamp) {
+        return undefined;
       }
-
-      return {
-        ...entry,
-        value: new ReadableStream({
-          start(controller) {
-            controller.enqueue(Buffer.from(entry.value, "base64"));
-            controller.close();
-          },
-        }),
-      };
-    } catch (err) {
-      console.error("cache get failed:", new Error(inspect(err)));
-      return undefined;
     }
+
+    return {
+      ...entry,
+      value: new ReadableStream({
+        start(controller) {
+          controller.enqueue(Buffer.from(entry.value, "base64"));
+          controller.close();
+        },
+      }),
+    };
   },
 
   async getExpiration(tags) {
@@ -136,27 +109,23 @@ const cacheHandler = {
   async updateTags(tags, durations) {
     console.debug(`cache: updateTags ${tags}`);
 
-    try {
-      if (tags.length === 0) return;
+    if (tags.length === 0) return;
 
-      const now = Date.now();
+    const now = Date.now();
 
-      // Set new tag invalidations locally.
-      for (const tag of tags) {
-        tagInvalidations.set(tag, now);
-      }
-
-      // Set new tag invalidations in Redis.
-      const multi = redis.multi();
-      for (const tag of tags) {
-        multi.set(`${REDIS_TAG_PREFIX}: ${tag}`, String(now), {
-          expiration: { type: "EX", value: REDIS_TAG_INVALIDATION_TTL },
-        });
-      }
-      await multi.exec();
-    } catch (err) {
-      console.error("cache update-tags failed:", new Error(inspect(err)));
+    // Set new tag invalidations locally.
+    for (const tag of tags) {
+      tagInvalidations.set(tag, now);
     }
+
+    // Set new tag invalidations in Redis.
+    const multi = redis.multi();
+    for (const tag of tags) {
+      multi.set(`${REDIS_TAG_PREFIX}:${tag}`, String(now), {
+        expiration: { type: "EX", value: REDIS_TAG_INVALIDATION_TTL },
+      });
+    }
+    await multi.exec();
   },
 
   async refreshTags() {
@@ -165,13 +134,9 @@ const cacheHandler = {
     if (refreshPromise) return refreshPromise;
     if (Date.now() - lastRefreshDate < REFRESH_COOLDOWN_MS) return;
 
-    refreshPromise = refreshTags()
-      .catch((err) => {
-        console.error("cache refresh-tags failed:", new Error(inspect(err)));
-      })
-      .finally(() => {
-        refreshPromise = undefined;
-      });
+    refreshPromise = refreshTags().finally(() => {
+      refreshPromise = undefined;
+    });
 
     return refreshPromise;
   },
@@ -185,7 +150,7 @@ const refreshTags = async () => {
   /** @type {string[][]} */
   const keyChunks = [];
   for await (const keys of redis.scanIterator({
-    MATCH: `${REDIS_TAG_PREFIX} * `,
+    MATCH: `${REDIS_TAG_PREFIX}*`,
     COUNT: 1000,
   })) {
     if (keys.length === 0) continue;

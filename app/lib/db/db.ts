@@ -1,10 +1,11 @@
 import { drizzle, NodePgDatabase, NodePgTransaction } from "drizzle-orm/node-postgres"
-import { serverEnv } from "../envars"
+import { envars } from "../envars"
 import { relations, users } from "./schema"
 import { eq, sql } from "drizzle-orm"
 import { Session, createSession } from "../views"
 
-export const pool = drizzle(serverEnv!.POSTGRES_URL, { relations })
+export const pg = drizzle(envars.POSTGRES_URL, { relations })
+// await pg.execute(sql`SELECT 1`)
 
 type DB =
   | NodePgDatabase<typeof relations>
@@ -48,42 +49,21 @@ const queries = {
     })
   },
 
-  getRepositoryPage(db: DB, session: Session | undefined, username: string, reponame: string) {
-    return db.query.repositories.findFirst({
-      columns: {
-        id: true,
-        reponame: true,
-        description: true,
-        stars: true,
-        tags: true,
-      },
-      with: {
-        owner: {
-          columns: {
-            id: true,
-            username: true,
-          },
-        }
-      },
-      where: !session
-        ? {
-          reponame: reponame,
-          owner: {
-            username: username,
-          },
-          private: false,
-        } : {
-          reponame: reponame,
-          owner: {
-            username: username,
-          },
-          OR: [
-            { owner_id: session.userId },
-            { contributors: { id: session.userId } }
-          ]
-        }
-    })
-  }
+  // async getRepositoriesByUser(db: DB, userID: number) {
+  //   return await db.query.repositories.findMany({
+  //     columns: {
+  //       id: true,
+  //       reponame: true,
+  //       stars: true,
+  //       private: true,
+  //       created_at: true,
+  //       updated_at: true,
+  //     },
+  //     where: {
+  //       username: username,
+  //     }
+  //   })
+  // }
 }
 
 export default queries
