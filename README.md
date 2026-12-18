@@ -2,12 +2,12 @@
 
 ## Run with example configuration.
 
-# Start backend services
+### Start backend services
 ```
 docker compose up --build
 ```
 
-# Run webapp
+### Run webapp
 ```
 npx example:migrate
 npx example:dev
