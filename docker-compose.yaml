@@ -6,8 +6,12 @@ services:
       dockerfile: Dockerfile
     environment:
       APP_POSTGRES_URL: postgresql://postgres:postgres@postgres:5432/postgres
+    volumes:
+      - ./tmp/static:/app/tmp/static
     ports:
       - 8000:8000
+    depends_on:
+      - postgres
 
   postgres:
     image: postgres:18.3
