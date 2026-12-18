@@ -1,5 +1,20 @@
 # Gitogether
 
+<<<<<<< HEAD
+## Run with example configuration.
+
+### Start backend services
+```
+docker compose up --build
+```
+
+### Run webapp
+```
+npx example:migrate
+npx example:dev
+```
+=======
+
 **Contents**
 1. [Overview](#overview)
 1. [Usage](#usage)
@@ -37,3 +52,4 @@ docker compose up --build
 ```
 
 3) From there, you can create an account and try opening a pull-request.
+>>>>>>> 55828e0 (Expand README with project details and usage)
