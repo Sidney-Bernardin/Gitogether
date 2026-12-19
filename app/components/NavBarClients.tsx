@@ -31,8 +31,8 @@ export function LinksSkeletons() {
   </ul>
 }
 
-export function RightBar(props: ComponentProps<"ul">) {
-  const { loggedIn, storeAccessToken } = useAuth()
+export function ProfileDropdown(props: ComponentProps<"ul">) {
+  const { loggedIn, accessToken, storeAccessToken } = useAuth()
   const router = useRouter()
 
   const [signoutPending, startSignout] = useTransition()
@@ -44,19 +44,31 @@ export function RightBar(props: ComponentProps<"ul">) {
     })
   }
 
+  if (!loggedIn)
+    return (
+      <LoginButton />
+    )
+
   return (
     <Sheet>
       <SheetTrigger
         render={
-          <Button variant="outline" className="h-(--header-height) text-lg font-bold rounded-none border-0 border-l capitalize">
-            <SettingsIcon />
+          <Button>
+            <UserIcon />
           </Button>
         }
       />
       <SheetContent side="right">
         <SheetHeader>
-          <SheetTitle>foo</SheetTitle>
+          {
+            loggedIn
+              ? <SheetTitle>{accessToken?.payload.username}</SheetTitle>
+              : <SheetTitle>GiTogether</SheetTitle>
+          }
         </SheetHeader>
+        <ul>
+          <li><Link href={`/${accessToken?.payload.username}`}>Your Profile</Link></li>
+        </ul>
         <SheetFooter>
           {
             loggedIn && <Button variant="destructive" onClick={signout} disabled={signoutPending}>

@@ -7,6 +7,10 @@ import { Session } from "@/lib/views"
 
 interface AuthContextType {
   loggedIn: boolean
+  accessToken: undefined | {
+    str: string,
+    payload: Session & JWT.JwtPayload,
+  },
   storeAccessToken: (accessToken: string | undefined) => void
   authRequest: <T>(doReq: (accessToken: string | undefined) => T) => Promise<T>
 }
@@ -43,7 +47,7 @@ export function AuthProvider(props: { children: ReactNode }) {
   }, [storeAccessToken])
 
   return (
-    <AuthContext value={{ authRequest, loggedIn, storeAccessToken }}>
+    <AuthContext value={{ authRequest, loggedIn, storeAccessToken, accessToken }}>
       {props.children}
     </AuthContext>
   )
